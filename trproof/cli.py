@@ -9,7 +9,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
-from trproof.models import AssessmentReport
+from trproof.models import AssessmentReport, ScanBundle
 
 console = Console()
 
@@ -89,32 +89,39 @@ def scan(
         _run_mock_scan(output_dir)
         return
 
+    if entra and not tenant_id:
+        raise click.UsageError("--tenant-id is required when --entra is enabled.")
+
+    bundles: list[ScanBundle] = []
+    labels: list[str] = []
+
     if ad:
-        _run_ad_scan(username, password, ldap_host or "dc01.corp.local", port, use_ssl, base_dn, output_dir)
-        return
+        ldap_server = ldap_host or "dc01.corp.local"
+        bundles.append(_collect_ad_bundle(username, password, ldap_server, port, use_ssl, base_dn))
+        labels.append(ldap_server)
 
-    console.print("[yellow]Phase 1 skeleton:[/yellow] real AD/Entra collectors are not implemented yet.")
-    console.print(
-        f"Requested scan flags: ad={ad}, entra={entra}, ldap={ldap_host!r}, port={port}, "
-        f"use_ssl={use_ssl}, base_dn={base_dn!r}, username={username!r}, tenant_id={tenant_id!r}, "
-        f"client_id={client_id!r}, signing_key={str(signing_key) if signing_key else None!r}"
-    )
-    if password:
-        # Never echo or log password value.
-        console.print("AD password: [received, not displayed]")
+    if entra:
+        bundles.append(_collect_entra_bundle(tenant_id or "", client_id))
+        labels.append(tenant_id or "entra")
+
+    if len(bundles) == 1:
+        bundle = bundles[0]
+    else:
+        bundle = merge_scan_bundles(*bundles)
+
+    _write_bundle(bundle, " + ".join(labels), output_dir)
 
 
-def _run_ad_scan(
+def _collect_ad_bundle(
     username: Optional[str],
     password: Optional[str],
     ldap_host: str,
     port: int,
     use_ssl: bool,
     base_dn: Optional[str],
-    output_dir: Path,
-) -> None:
+) -> ScanBundle:
     from trproof.collectors.ad import ADCollector
-    from trproof.models import AssessmentReport, ScanBundle
+    from trproof.models import ScanBundle
 
     pwd = password
     if not pwd:
@@ -142,15 +149,49 @@ def _run_ad_scan(
         raise click.ClickException(f"Connection error: {exc}") from exc
 
     console.print("[green]AD scan complete.[/green]")
-    console.print(f"Nodes: {len(bundle.nodes)} | Edges: {len(bundle.edges)} | "
-                  f"Findings: {len(bundle.findings)} | Warnings: {len(bundle.warnings)}")
+    return bundle
+
+
+def _collect_entra_bundle(tenant_id: str, client_id: Optional[str]) -> ScanBundle:
+    from trproof.collectors.entra import EntraCollector
+
+    collector = EntraCollector(
+        tenant_id=tenant_id,
+        client_id=client_id,
+        timeout=15,
+    )
+
+    def message_callback(message: str) -> None:
+        console.print(message)
+
+    try:
+        collector.authenticate(message_callback)
+    except PermissionError as exc:
+        raise click.ClickException(f"Entra authentication error: {exc}") from exc
+
+    with Progress(SpinnerColumn(), TextColumn("[progress.description]{task.description}"), console=console) as progress:
+        task_id = progress.add_task("Connecting to Entra ID...", total=None)
+
+        def progress_cb(label: str) -> None:
+            progress.update(task_id, description=label)
+
+        bundle = collector.collect(progress_cb)
+
+    console.print("[green]Entra scan complete.[/green]")
+    return bundle
+
+
+def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) -> None:
+    console.print(
+        f"Nodes: {len(bundle.nodes)} | Edges: {len(bundle.edges)} | "
+        f"Findings: {len(bundle.findings)} | Warnings: {len(bundle.warnings)}"
+    )
 
     if bundle.warnings:
         console.print("[yellow]Collection warnings (could not check):[/yellow]")
         for w in bundle.warnings:
             console.print(f"  • {w.check_name} ({w.reason})")
 
-    # Print findings summary
     for f in bundle.findings:
         console.print(f"  [{f.severity.value}] {f.id}: {f.title} (affected: {f.affected_count})")
 
@@ -165,7 +206,7 @@ def _run_ad_scan(
     json_path.write_text(
         AssessmentReport(
             generated_at=datetime.now(timezone.utc).isoformat(),
-            environment_label=ldap_host,
+            environment_label=environment_label,
             verdict=bundle.findings[0].severity if bundle.findings else "LOW",
             top_paths=[],
             all_paths=[],
