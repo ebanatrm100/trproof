@@ -1,4 +1,6 @@
-﻿# TrProof
+﻿![TrProof  Identity Attack Surface Auditor](docs/trproof-banner.png)
+
+# TrProof
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
