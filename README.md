@@ -1,4 +1,4 @@
-# TrProof
+﻿# TrProof
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -109,12 +109,12 @@ All scopes are **read-only**. TrProof never requests write scopes.
 Terminal verdict and top-5 paths:
 
 ```
-┌────────────────────────────── TrProof Verdict ──────────────────────────────┐
-│ Your identity attack surface: CRITICAL                                      │
-└─────────────────────────────────────────────────────────────────────────────┘
+â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ TrProof Verdict â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
+â”‚ Your identity attack surface: CRITICAL                                      â”‚
+â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
 Top 5 Ways a Phished Employee Could Reach Domain Admin / Global Admin:
-Path 1 (3 steps): j.smith (no phishing-resistant MFA) → member of 'HelpDesk' →
-HelpDesk can reset passwords of 'svc-backup' → svc-backup is Domain Admin.
+Path 1 (3 steps): j.smith (no phishing-resistant MFA) â†’ member of 'HelpDesk' â†’
+HelpDesk can reset passwords of 'svc-backup' â†’ svc-backup is Domain Admin.
 ```
 
 Signed one-page report layout:
@@ -125,10 +125,10 @@ Signed one-page report layout:
 
 TrProof builds on the foundational work of the AD and Entra ID security assessment community. We respectfully credit:
 
-- **PingCastle** — pioneering AD security scoring and health checks.
-- **Purple Knight** — comprehensive AD/Entra security assessment benchmarks.
-- **EntraFalcon** — Entra ID-focused security assessment and reporting.
-- **Guerrilla** — identity attack-path research and tooling.
+- **PingCastle** â€” pioneering AD security scoring and health checks.
+- **Purple Knight** â€” comprehensive AD/Entra security assessment benchmarks.
+- **EntraFalcon** â€” Entra ID-focused security assessment and reporting.
+- **Guerrilla** â€” identity attack-path research and tooling.
 
 What TrProof adds:
 

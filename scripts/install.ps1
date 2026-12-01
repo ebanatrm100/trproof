@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 $python = Get-Command python -ErrorAction SilentlyContinue
 if (-not $python) {
