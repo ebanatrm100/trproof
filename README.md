@@ -2,7 +2,7 @@
 
 # TrProof
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg) [![PyPI version](https://img.shields.io/pypi/v/trproof)](https://pypi.org/project/trproof/)](LICENSE)
 
 **TrProof** is a read-only, command-line security assessment tool for on-premises Active Directory and Microsoft Entra ID identity attack surfaces. It runs in under 10 minutes, requires no agents, and produces a cryptographically signed, self-contained one-page report that auditors and cyber-insurance reviewers can verify offline.
 
