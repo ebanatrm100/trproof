@@ -79,7 +79,7 @@ def main() -> None:
 @click.option("--entra", is_flag=True, help="Enable Microsoft Entra ID scan")
 @click.option("--tenant-id", type=str, help="Entra Tenant ID")
 @click.option("--client-id", type=str, help="Optional custom Entra App Client ID")
-@click.option("--mock", is_flag=True, help="Run using tests.fixtures.mock_environment.get_mock_scan_bundle() without network calls")
+@click.option("--mock", is_flag=True, help="Run using trproof.mock_data.get_mock_scan_bundle() without network calls")
 @click.option("--signing-key", type=click.Path(path_type=Path, exists=False), help="Path to Ed25519 private key PEM")
 @click.option("-o", "--output-dir", type=click.Path(path_type=Path), default=Path("."), show_default=True, help="Directory for HTML and JSON output")
 @click.option("-y", "--yes", is_flag=True, help="Acknowledge authorization banner non-interactively")
@@ -285,16 +285,7 @@ def _display_path(path: Path) -> str:
 
 
 def _run_mock_scan(output_dir: Path, signing_key: Optional[Path] = None) -> None:
-    try:
-        from tests.fixtures.mock_environment import get_mock_scan_bundle
-    except ModuleNotFoundError:
-        import sys
-        from pathlib import Path
-
-        cwd = str(Path.cwd())
-        if cwd not in sys.path:
-            sys.path.insert(0, cwd)
-        from tests.fixtures.mock_environment import get_mock_scan_bundle
+    from trproof.mock_data import get_mock_scan_bundle
 
     with Progress(
         SpinnerColumn(),

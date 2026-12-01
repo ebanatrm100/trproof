@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "trproof"
-version = "0.1.0"
+version = "0.1.1"
 description = "Read-only CLI security assessment tool for on-premises AD and Microsoft Entra ID identity attack surfaces."
 readme = "README.md"
 requires-python = ">=3.10"
