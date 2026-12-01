@@ -25,6 +25,7 @@ dev = [
     "pytest>=8.0",
     "bandit>=1.7",
     "pip-audit>=2.7",
+    "build>=1.0",
 ]
 
 [project.scripts]
@@ -34,6 +35,9 @@ trproof-verify = "trproof.cli:verify_main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["trproof*"]
+
+[tool.setuptools.package-data]
+trproof = ["keys/*.pem"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

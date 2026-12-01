@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-label="TrProof sample signed report preview">
+  <rect width="900" height="560" fill="#f8fafc"/>
+  <rect x="40" y="30" width="820" height="500" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="70" y="70" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#0f172a">Identity attack surface as of 2026-12-01</text>
+  <rect x="70" y="85" width="260" height="34" rx="17" fill="#dc2626"/>
+  <text x="85" y="108" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#ffffff">Your identity attack surface: CRITICAL</text>
+  <text x="70" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">Environment: mock-corp.local   |   Scan timestamp: 2026-12-01T08:37:37+00:00</text>
+
+  <text x="70" y="175" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Top 5 Attack Paths</text>
+  <line x1="70" y1="182" x2="830" y2="182" stroke="#cbd5e1"/>
+  <text x="80" y="205" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0f172a">1. j.smith (no phishing-resistant MFA) → member of 'HelpDesk' → HelpDesk can reset passwords of 'svc-backup' → svc-backup is Domain Admin.</text>
+  <text x="80" y="225" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0f172a">2. Guest account holds Privileged Role Administrator.</text>
+  <text x="80" y="245" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0f172a">3. Kerberoastable service account with Domain Admin rights.</text>
+
+  <text x="70" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Findings</text>
+  <line x1="70" y1="292" x2="830" y2="292" stroke="#cbd5e1"/>
+  <rect x="70" y="300" width="760" height="24" fill="#e2e8f0"/>
+  <text x="78" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0f172a">Severity</text>
+  <text x="150" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0f172a">Finding Title</text>
+  <text x="360" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0f172a">Source</text>
+  <text x="430" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0f172a">Affected</text>
+  <text x="500" y="316" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#0f172a">Why it matters / How to fix</text>
+
+  <rect x="74" y="328" width="62" height="16" rx="8" fill="#dc2626"/>
+  <text x="80" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">CRITICAL</text>
+  <text x="150" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">Kerberoastable service account with Domain Admin rights</text>
+  <text x="360" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">AD</text>
+  <text x="430" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">1</text>
+
+  <rect x="74" y="350" width="44" height="16" rx="8" fill="#ea580c"/>
+  <text x="80" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="700" fill="#ffffff">HIGH</text>
+  <text x="150" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">Global Administrator uses SMS-only MFA</text>
+  <text x="360" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">Entra</text>
+  <text x="430" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#0f172a">1</text>
+
+  <text x="70" y="400" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#0f172a">Auditor Verification</text>
+  <line x1="70" y1="407" x2="830" y2="407" stroke="#cbd5e1"/>
+  <text x="70" y="430" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#475569">Signed with Ed25519 — verify with trproof-verify</text>
+  <text x="70" y="450" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">SHA-256: 2000032af68a4e59...</text>
+  <text x="70" y="470" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#475569">Public Key: MCowBQYDK2VwAyEA...</text>
+  <text x="70" y="510" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#94a3b8">Self-contained HTML • No external assets • Print-friendly (@media print)</text>
+</svg>
