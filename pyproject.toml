@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trproof"
+version = "0.1.0"
+description = "Read-only CLI security assessment tool for on-premises AD and Microsoft Entra ID identity attack surfaces."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "click>=8.1",
+    "rich>=13.7",
+    "ldap3>=2.9.1",
+    "msal>=1.28",
+    "requests>=2.31",
+    "cryptography>=42.0",
+    "pydantic>=2.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "bandit>=1.7",
+    "pip-audit>=2.7",
+]
+
+[project.scripts]
+trproof = "trproof.cli:main"
+trproof-verify = "trproof.cli:verify_main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["trproof*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
