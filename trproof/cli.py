@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -36,6 +37,30 @@ def confirm_authorization(yes: bool) -> None:
     )
     if not confirmed:
         raise click.ClickException("Authorization not confirmed. Aborting scan.")
+
+
+def to_canonical_json(
+    report: AssessmentReport, output_path: Optional[Path] = None
+) -> str:
+    """Return deterministic canonical JSON and write a pretty-printed report file."""
+    data = report.model_dump()
+    for field in ("canonical_sha256", "signature_b64", "public_key_b64"):
+        data.pop(field, None)
+
+    canonical = json.dumps(
+        data, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+
+    if output_path is None:
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+        output_path = Path(f"trproof-report-{timestamp}.json")
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(report.model_dump(), indent=2, sort_keys=True, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    return canonical
 
 
 @click.group()
@@ -182,6 +207,9 @@ def _collect_entra_bundle(tenant_id: str, client_id: Optional[str]) -> ScanBundl
 
 
 def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) -> None:
+    from trproof.graph.edges import AttackGraph
+    from trproof.scoring.engine import compute_verdict, sort_findings
+
     console.print(
         f"Nodes: {len(bundle.nodes)} | Edges: {len(bundle.edges)} | "
         f"Findings: {len(bundle.findings)} | Warnings: {len(bundle.warnings)}"
@@ -195,28 +223,63 @@ def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) 
     for f in bundle.findings:
         console.print(f"  [{f.severity.value}] {f.id}: {f.title} (affected: {f.affected_count})")
 
+    graph = AttackGraph(bundle)
+    top_paths, all_paths = graph.find_shortest_paths(max_display=5, max_depth=8)
+    verdict = compute_verdict(bundle.findings, all_paths)
+    sorted_findings = sort_findings(bundle.findings)
+
     output_dir.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
     html_path = output_dir / f"trproof-report-{timestamp}.html"
     json_path = output_dir / f"trproof-report-{timestamp}.json"
+
     html_path.write_text(
         "<html><body><h1>TrProof Report (Stub)</h1><p>Phase 1 placeholder.</p></body></html>",
         encoding="utf-8",
     )
-    json_path.write_text(
-        AssessmentReport(
-            generated_at=datetime.now(timezone.utc).isoformat(),
-            environment_label=environment_label,
-            verdict=bundle.findings[0].severity if bundle.findings else "LOW",
-            top_paths=[],
-            all_paths=[],
-            findings=bundle.findings,
-            warnings=bundle.warnings,
-        ).model_dump_json(indent=2),
-        encoding="utf-8",
+
+    report = AssessmentReport(
+        generated_at=datetime.now(timezone.utc).isoformat(),
+        environment_label=environment_label,
+        verdict=verdict,
+        top_paths=top_paths,
+        all_paths=all_paths,
+        findings=sorted_findings,
+        warnings=bundle.warnings,
     )
+    to_canonical_json(report, output_path=json_path)
+
+    # Terminal UX
+    color = {
+        "CRITICAL": "red",
+        "HIGH": "orange1",
+        "MEDIUM": "yellow",
+        "LOW": "green",
+    }.get(verdict.value, "white")
+    console.print(
+        Panel(
+            f"Your identity attack surface: {verdict.value}",
+            title="TrProof Verdict",
+            border_style=color,
+        )
+    )
+
+    console.print("Top 5 Ways a Phished Employee Could Reach Domain Admin / Global Admin:")
+    if top_paths:
+        for path in top_paths:
+            console.print(path.summary)
+    else:
+        console.print("No direct attack paths to Tier-0 administrators found.")
+
+    console.print(f"Full JSON report: {_display_path(json_path)}")
     console.print(f"HTML report: {html_path.as_posix()}")
-    console.print(f"JSON report: {json_path.as_posix()}")
+
+
+def _display_path(path: Path) -> str:
+    text = path.as_posix()
+    if not path.is_absolute() and not text.startswith("./"):
+        return "./" + text
+    return text
 
 
 def _run_mock_scan(output_dir: Path) -> None:
@@ -239,34 +302,8 @@ def _run_mock_scan(output_dir: Path) -> None:
         progress.add_task("Running mock scan...", total=None)
         bundle = get_mock_scan_bundle()
 
-    output_dir.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    html_path = output_dir / f"trproof-report-{timestamp}.html"
-    json_path = output_dir / f"trproof-report-{timestamp}.json"
-
-    # Phase 1 stub outputs: real report generation comes in later phases.
-    html_path.write_text(
-        "<html><body><h1>TrProof Report (Stub)</h1><p>Phase 1 placeholder.</p></body></html>",
-        encoding="utf-8",
-    )
-    json_path.write_text(
-        AssessmentReport(
-            generated_at=datetime.now(timezone.utc).isoformat(),
-            environment_label="mock-corp.local",
-            verdict="HIGH",
-            top_paths=[],
-            all_paths=[],
-            findings=bundle.findings,
-            warnings=bundle.warnings,
-        ).model_dump_json(indent=2),
-        encoding="utf-8",
-    )
-
     console.print("[green]Mock scan complete.[/green]")
-    console.print(f"Nodes: {len(bundle.nodes)} | Edges: {len(bundle.edges)} | "
-                  f"Findings: {len(bundle.findings)} | Warnings: {len(bundle.warnings)}")
-    console.print(f"HTML report: {html_path.as_posix()}")
-    console.print(f"JSON report: {json_path.as_posix()}")
+    _write_bundle(bundle, "mock-corp.local", output_dir)
 
 
 @main.command("verify")
