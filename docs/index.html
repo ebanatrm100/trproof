@@ -1,0 +1,355 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrProof — Prove your identities are safe. In one command.</title>
+  <meta name="description" content="TrProof scans your Active Directory and Entra ID and hands you a cryptographically signed, one-page report on your identity attack surface. Free, open source, read-only.">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-card: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --accent: #3fb950;
+      --critical: #f85149;
+      --high: #d29922;
+      --medium: #58a6ff;
+      --low: #3fb950;
+      --code-bg: #010409;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 64px 0; border-bottom: 1px solid var(--border); }
+    h2 { font-size: 1.8rem; margin-bottom: 24px; }
+    p { margin-bottom: 16px; color: var(--text-muted); }
+    a { color: var(--accent); }
+
+    /* Badge bar */
+    .badge-bar {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      justify-content: center; padding: 16px 0;
+      background: var(--code-bg);
+      font-family: var(--mono); font-size: 0.8rem; color: var(--text-muted);
+    }
+    .badge-bar span { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; }
+
+    /* Hero */
+    .hero { text-align: center; padding: 80px 0 48px; border-bottom: 1px solid var(--border); }
+    .hero h1 { font-size: 2.8rem; line-height: 1.2; margin-bottom: 16px; }
+    .hero .sub { font-size: 1.15rem; max-width: 720px; margin: 0 auto 32px; }
+    .btn-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 48px; }
+    .btn {
+      display: inline-block; padding: 12px 28px; border-radius: 8px;
+      font-weight: 600; text-decoration: none; font-size: 1rem;
+    }
+    .btn-primary { background: var(--accent); color: #0d1117; }
+    .btn-secondary { border: 1px solid var(--border); color: var(--text); }
+
+    /* Terminal */
+    .terminal {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; text-align: left;
+      max-width: 680px; margin: 0 auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .terminal-bar {
+      background: var(--bg-card); padding: 8px 14px;
+      display: flex; gap: 6px; align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
+    .terminal-title { margin-left: 10px; font-size: 0.75rem; color: var(--text-muted); font-family: var(--mono); }
+    .terminal pre {
+      padding: 20px; font-family: var(--mono);
+      font-size: 0.85rem; line-height: 1.7; color: var(--text);
+      overflow-x: auto;
+    }
+    .verdict-critical { color: var(--critical); font-weight: 700; }
+    .t-dim { color: var(--text-muted); }
+
+    /* Cards / steps */
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 24px;
+    }
+    .card h3 { margin-bottom: 10px; font-size: 1.1rem; }
+    .card .num {
+      display: inline-block; background: var(--accent); color: #0d1117;
+      width: 28px; height: 28px; border-radius: 50%;
+      text-align: center; line-height: 28px; font-weight: 700; margin-bottom: 12px;
+    }
+
+    /* Checklists */
+    .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+    .checks ul { list-style: none; }
+    .checks li { padding: 6px 0; color: var(--text-muted); }
+    .checks li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
+    .checks h3 { margin-bottom: 12px; font-size: 1rem; color: var(--text); }
+
+    /* Comparison table */
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { padding: 12px 16px; text-align: center; border-bottom: 1px solid var(--border); }
+    th { color: var(--text); font-size: 0.9rem; }
+    td { color: var(--text-muted); font-size: 0.9rem; }
+    td:first-child, th:first-child { text-align: left; }
+    .col-trproof { background: rgba(63,185,80,0.08); color: var(--text); font-weight: 600; }
+    .yes { color: var(--accent); font-weight: 700; }
+    .no { color: var(--critical); }
+    .partial { color: var(--high); }
+
+    /* Code install blocks */
+    .install-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .install-grid h3 { font-size: 0.9rem; margin-bottom: 8px; color: var(--text); }
+    .install-grid pre {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px 16px;
+      font-family: var(--mono); font-size: 0.85rem;
+      overflow-x: auto; color: var(--text);
+    }
+
+    /* FAQ */
+    .faq-item { border-bottom: 1px solid var(--border); padding: 20px 0; }
+    .faq-item h3 { font-size: 1rem; color: var(--text); margin-bottom: 8px; }
+    .faq-item p { margin: 0; }
+
+    /* Footer */
+    footer { padding: 48px 0; text-align: center; color: var(--text-muted); font-size: 0.9rem; }
+    footer .tagline { font-family: var(--mono); color: var(--text); margin-bottom: 16px; }
+    footer nav { display: flex; gap: 20px; justify-content: center; margin-bottom: 16px; flex-wrap: wrap; }
+
+    .section-head { text-align: center; max-width: 640px; margin: 0 auto 40px; }
+    .section-head p { font-size: 1.05rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Badge bar -->
+  <div class="badge-bar">
+    <span>Free &amp; open source</span>
+    <span>MIT license</span>
+    <span>No signup</span>
+    <span>No telemetry</span>
+    <span>Runs 100% in your network</span>
+  </div>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap">
+      <h1>Prove your identities are safe.<br>In one command.</h1>
+      <p class="sub">TrProof scans your Active Directory and Entra ID, shows you exactly how one phished employee could become Domain Admin, and hands you a cryptographically signed, one-page report your insurer will actually accept.</p>
+      <div class="btn-row">
+        <a href="#install" class="btn btn-primary">Get Started — 30 seconds</a>
+        <a href="./sample-report.html" class="btn btn-secondary">See a Sample Report</a>
+      </div>
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+          <span class="terminal-title">admin@corp-dc: ~</span>
+        </div>
+        <pre>$ trproof scan --ad --entra
+<span class="t-dim">[████████████] 27 checks complete</span>
+
+  VERDICT:  <span class="verdict-critical">CRITICAL</span>
+
+  <span class="t-dim">Top path (3 steps):</span>
+  j.smith (SMS-only MFA)
+    → member of "HelpDesk"
+    → HelpDesk can reset "svc-backup"
+    → svc-backup is Domain Admin
+
+<span class="t-dim">Full signed report: ./trproof-report-2026-12-01.html</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Problem -->
+  <section id="problem">
+    <div class="wrap section-head">
+      <h2>Backups got fixed. Identities didn't.</h2>
+    </div>
+    <div class="wrap">
+      <p style="text-align:center; max-width:680px; margin:0 auto 16px;">
+        In 2026, <strong style="color:var(--text)">66%</strong> of ransomware victims restored from backups — up from 54% the year before. But only <strong style="color:var(--text)">28%</strong> recovered all their data, and <strong style="color:var(--text)">79% of attacks started with a compromised identity.</strong>
+      </p>
+      <p style="text-align:center; max-width:680px; margin:0 auto;">
+        Attackers stopped attacking your files. They attack your <strong style="color:var(--text)">accounts</strong> — and almost nobody can prove theirs are safe.
+      </p>
+      <p style="text-align:center; max-width:680px; margin:0 auto;">
+        Enterprise auditors have BloodHound and PingCastle. Small businesses and junior admins have… nothing. Until now.
+      </p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how">
+    <div class="wrap section-head">
+      <h2>One command. One page. One verdict.</h2>
+    </div>
+    <div class="wrap grid">
+      <div class="card">
+        <span class="num">1</span>
+        <h3>Scan (read-only, 5 minutes)</h3>
+        <p>Run one command inside your network. TrProof asks your directory read-only questions: who's privileged, who lacks phishing-resistant MFA, which accounts can be stolen without a password. <strong style="color:var(--text)">It changes nothing. Ever.</strong></p>
+      </div>
+      <div class="card">
+        <span class="num">2</span>
+        <h3>Understand (plain language)</h3>
+        <p>No 10,000-node graphs. You get a verdict — CRITICAL / HIGH / MEDIUM / LOW — and the top 5 shortest attack paths to Domain Admin, one sentence each, in words a business owner understands.</p>
+      </div>
+      <div class="card">
+        <span class="num">3</span>
+        <h3>Prove (cryptographically)</h3>
+        <p>Your report is signed with Ed25519. Anyone — your insurer, auditor, or boss — runs <code>trproof-verify report.json</code> and gets <strong style="color:var(--accent)">VALID</strong> or <strong style="color:var(--critical)">TAMPERED</strong>. No portal login. No phone call. Just math.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- What it checks -->
+  <section id="checks">
+    <div class="wrap section-head">
+      <h2>27 checks. Zero agents. Zero changes.</h2>
+    </div>
+    <div class="wrap checks">
+      <div>
+        <h3>On-premises Active Directory</h3>
+        <ul>
+          <li>Tier-0 group membership &amp; stale admin accounts</li>
+          <li>Kerberoastable &amp; AS-REP roastable accounts</li>
+          <li>Unconstrained Kerberos delegation</li>
+          <li>Password-never-expire privileged accounts</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Microsoft Entra ID</h3>
+        <ul>
+          <li>Privileged roles without phishing-resistant MFA</li>
+          <li>Legacy authentication allowed by Conditional Access</li>
+          <li>Over-privileged service principals &amp; app consents</li>
+          <li>Guest users with privileged roles</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Comparison -->
+  <section id="compare">
+    <div class="wrap section-head">
+      <h2>We're not the first. We're the first that everyone can use.</h2>
+      <p>We honestly credit the tools that came before us:</p>
+    </div>
+    <div class="wrap" style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>BloodHound</th>
+            <th>PingCastle</th>
+            <th class="col-trproof">TrProof</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Free &amp; open source</td>
+            <td class="yes">✓</td><td class="yes">✓</td><td class="col-trproof yes">✓</td>
+          </tr>
+          <tr>
+            <td>Junior-admin friendly</td>
+            <td class="no">✘</td><td class="no">✘</td><td class="col-trproof yes">✓</td>
+          </tr>
+          <tr>
+            <td>Plain-language verdict, not a graph</td>
+            <td class="no">✘</td><td class="no">✘</td><td class="col-trproof yes">✓</td>
+          </tr>
+          <tr>
+            <td>Signed, insurer-ready one-pager</td>
+            <td class="no">✘</td><td class="no">✘</td><td class="col-trproof yes">✓</td>
+          </tr>
+          <tr>
+            <td>Hybrid AD + Entra ID in one scan</td>
+            <td class="partial">partial</td><td class="partial">partial</td><td class="col-trproof yes">✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="install">
+    <div class="wrap section-head">
+      <h2>Install in 30 seconds</h2>
+    </div>
+    <div class="wrap install-grid">
+      <div>
+        <h3>Linux / macOS</h3>
+        <pre>curl -sSL https://://githubusercontent.com | bash</pre>
+      </div>
+      <div>
+        <h3>Windows (PowerShell)</h3>
+        <pre>irm https://://githubusercontent.com/ps1 | iex</pre>
+      </div>
+      <div>
+        <h3>Python (any OS)</h3>
+        <pre>pip install trproof</pre>
+      </div>
+      <div>
+        <h3>Docker</h3>
+        <pre>docker run --rm -v $(pwd):/out ghcr.io/&lt;you&gt;/trproof scan --help</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="section-head"><h2>Questions, answered honestly</h2></div>
+      <div class="faq-item">
+        <h3>Is it really free?</h3>
+        <p>Yes. MIT license. No paid tier, no upsell, no account.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Does my data leave my network?</h3>
+        <p>No. TrProof runs locally and talks only to your own directory. There is no cloud component — that's the point.</p>
+      </div>
+      <div class="tab FAQ-item" style="display:none"></div>
+      <div class="faq-item">
+        <h3>Can it break anything?</h3>
+        <p>No. Every query is read-only. It cannot write, reset, disable, or delete anything.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Who is this for?</h3>
+        <p>SMB sysadmins, MSPs, junior IT staff, auditors — and anyone who's ever been asked "prove your security posture" without an enterprise budget.</p>
+      </div>
+      <div class="faq-item">
+        <h3>What's with the signature?</h3>
+        <p>Because a report anyone can edit is worth nothing. Ed25519 signing means the verdict is tamper-evident and the date is trustworthy — exactly what insurers and auditors need.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="wrap">
+      <p class="tagline">TrProof — One command. One page. One verdict.</p>
+      <nav>
+        <a href="https://github.com/&lt;you&gt;/trproof">GitHub</a>
+        <a href="./sample-report.html">Sample Report</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <p>MIT License · Built by <a href="#">@you</a> · © 2026</p>
+    </div>
+  </footer>
+
+</body>
+</html>

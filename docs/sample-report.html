@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Identity attack surface as of 2026-12-01</title>
+<style>
+:root {
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #cbd5e1;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.45;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+header { margin-bottom: 20px; }
+h1 { margin: 0 0 12px; font-size: 24px; }
+h2 { margin: 18px 0 8px; font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.badge {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 18px;
+  background: #dc2626;
+  margin-bottom: 8px;
+}
+.meta { color: var(--muted); font-size: 13px; }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.paths ol { margin: 8px 0 0 20px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 8px;
+  vertical-align: top;
+  text-align: left;
+}
+th { background: #e2e8f0; }
+.chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.severity-critical { background: #dc2626; }
+.severity-high { background: #ea580c; }
+.severity-medium { background: #ca8a04; }
+.severity-low { background: #16a34a; }
+footer {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+@media print {
+  body { padding: 12mm; background: #ffffff; }
+  .card { box-shadow: none; }
+  table { font-size: 11px; }
+  footer { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>Identity attack surface as of 2026-12-01</h1>
+<div class="badge">Your identity attack surface: CRITICAL</div>
+<div class="meta">Environment: mock-corp.local</div>
+<div class="meta">Scan timestamp: 2026-12-01T11:46:07.555125+00:00</div>
+</header>
+
+<section class="card">
+<h2>Top 5 Attack Paths</h2>
+<ol><li>Path 1 (3 steps): j.smith (no phishing-resistant MFA) → member of &#x27;HelpDesk&#x27; → HelpDesk can reset passwords of &#x27;svc-backup&#x27; → svc-backup is Domain Admin.</li></ol>
+</section>
+
+<section class="card">
+<h2>Findings</h2>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Finding Title</th>
+<th>Source</th>
+<th>Affected Count</th>
+<th>Why this matters</th>
+<th>How to fix</th>
+</tr>
+</thead>
+<tbody>
+<tr><td><span class="chip severity-critical">CRITICAL</span></td><td>Kerberoastable service account with Domain Admin rights</td><td>AD</td><td>1</td><td>Any authenticated domain user can request a service ticket for svc-backup and crack it offline. The account is a Domain Admin, so compromise leads to full domain takeover.</td><td>Remove svc-backup from Domain Admins, rotate its password, use a gMSA, and replace the SPN with a least-privilege service identity.</td></tr><tr><td><span class="chip severity-critical">CRITICAL</span></td><td>Guest account holds Privileged Role Administrator</td><td>Entra</td><td>1</td><td>An external guest can assign privileged roles, giving a third party the ability to escalate to Global Administrator and persist in the tenant.</td><td>Remove the Privileged Role Administrator assignment from the guest account and review all guest role assignments quarterly.</td></tr><tr><td><span class="chip severity-high">HIGH</span></td><td>AS-REP roastable legacy administrator</td><td>AD</td><td>1</td><td>admin-legacy has DONT_REQ_PREAUTH set, allowing unauthenticated attackers to request an AS-REP and crack it offline. The account has privileged access.</td><td>Clear the DONT_REQ_PREAUTH flag, rotate the password, and review why the legacy account still requires pre-authentication exemption.</td></tr><tr><td><span class="chip severity-high">HIGH</span></td><td>Global Administrator uses SMS-only MFA</td><td>Entra</td><td>1</td><td>SMS-based MFA is vulnerable to SIM-swap and interception. A Global Administrator account with SMS-only MFA is a high-value target for tenant takeover.</td><td>Require phishing-resistant MFA such as FIDO2 or certificate-based authentication for all privileged Entra ID roles.</td></tr><tr><td><span class="chip severity-medium">MEDIUM</span></td><td>Stale privileged service account</td><td>AD</td><td>1</td><td>svc-backup has not logged on for more than 120 days and has a non-expiring password, increasing the window for undetected credential misuse.</td><td>Disable or delete the unused account, or migrate it to a gMSA with managed rotation and monitor its use.</td></tr><tr><td><span class="chip severity-medium">MEDIUM</span></td><td>User lacks phishing-resistant MFA</td><td>Entra</td><td>1</td><td>Password-based accounts without phishing-resistant MFA are susceptible to credential phishing and token theft.</td><td>Enroll the user in phishing-resistant MFA and enforce authentication strength policies for all interactive sign-ins.</td></tr><tr><td><span class="chip severity-low">LOW</span></td><td>Help desk can reset a privileged service account password</td><td>AD</td><td>1</td><td>HelpDesk operators can reset svc-backup, which is a Domain Admin. A compromised help desk account can pivot into domain administration.</td><td>Remove the reset permission on privileged service accounts from HelpDesk and move it to a tiered administration group.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="warnings"><h2>Could not check</h2><ul><li>Unconstrained Delegation (Insufficient read access to OU=Tier0)</li></ul></section>
+
+<footer>
+<h2>Auditor Verification</h2>
+<p>Signed with Ed25519 — verify with trproof-verify</p>
+<p>SHA-256: 19ee9c840cac8f819e7afea6a363d062b9df5c540f59e1976c66b5f63991c41d</p>
+<p>Public Key: LS0tLS1CRUdJTiBQVUJMSUMg...</p>
+</footer>
+</div>
+</body>
+</html>
