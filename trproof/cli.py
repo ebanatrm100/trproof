@@ -111,7 +111,7 @@ def scan(
         password = click.prompt("AD password", hide_input=True, confirmation_prompt=False)
 
     if mock:
-        _run_mock_scan(output_dir)
+        _run_mock_scan(output_dir, signing_key)
         return
 
     if entra and not tenant_id:
@@ -134,7 +134,7 @@ def scan(
     else:
         bundle = merge_scan_bundles(*bundles)
 
-    _write_bundle(bundle, " + ".join(labels), output_dir)
+    _write_bundle(bundle, " + ".join(labels), output_dir, signing_key)
 
 
 def _collect_ad_bundle(
@@ -206,9 +206,13 @@ def _collect_entra_bundle(tenant_id: str, client_id: Optional[str]) -> ScanBundl
     return bundle
 
 
-def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) -> None:
+def _write_bundle(
+    bundle: ScanBundle, environment_label: str, output_dir: Path, signing_key: Optional[Path] = None
+) -> None:
     from trproof.graph.edges import AttackGraph
     from trproof.scoring.engine import compute_verdict, sort_findings
+    from trproof.report.signing import sign_report
+    from trproof.report.html import render_html_report
 
     console.print(
         f"Nodes: {len(bundle.nodes)} | Edges: {len(bundle.edges)} | "
@@ -233,11 +237,6 @@ def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) 
     html_path = output_dir / f"trproof-report-{timestamp}.html"
     json_path = output_dir / f"trproof-report-{timestamp}.json"
 
-    html_path.write_text(
-        "<html><body><h1>TrProof Report (Stub)</h1><p>Phase 1 placeholder.</p></body></html>",
-        encoding="utf-8",
-    )
-
     report = AssessmentReport(
         generated_at=datetime.now(timezone.utc).isoformat(),
         environment_label=environment_label,
@@ -247,6 +246,9 @@ def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) 
         findings=sorted_findings,
         warnings=bundle.warnings,
     )
+    report = sign_report(report, signing_key)
+
+    render_html_report(report, html_path)
     to_canonical_json(report, output_path=json_path)
 
     # Terminal UX
@@ -272,7 +274,7 @@ def _write_bundle(bundle: ScanBundle, environment_label: str, output_dir: Path) 
         console.print("No direct attack paths to Tier-0 administrators found.")
 
     console.print(f"Full JSON report: {_display_path(json_path)}")
-    console.print(f"HTML report: {html_path.as_posix()}")
+    console.print(f"Full report: {_display_path(html_path)}")
 
 
 def _display_path(path: Path) -> str:
@@ -282,7 +284,7 @@ def _display_path(path: Path) -> str:
     return text
 
 
-def _run_mock_scan(output_dir: Path) -> None:
+def _run_mock_scan(output_dir: Path, signing_key: Optional[Path] = None) -> None:
     try:
         from tests.fixtures.mock_environment import get_mock_scan_bundle
     except ModuleNotFoundError:
@@ -303,25 +305,28 @@ def _run_mock_scan(output_dir: Path) -> None:
         bundle = get_mock_scan_bundle()
 
     console.print("[green]Mock scan complete.[/green]")
-    _write_bundle(bundle, "mock-corp.local", output_dir)
+    _write_bundle(bundle, "mock-corp.local", output_dir, signing_key)
 
 
 @main.command("verify")
 @click.argument("report_json_path", type=click.Path(path_type=Path, exists=True, dir_okay=False))
 @click.option("--public-key", type=click.Path(path_type=Path, exists=False), default=None, help="Path to Ed25519 public key PEM")
 def verify(report_json_path: Path, public_key: Optional[Path]) -> None:
-    """Verify a TrProof report JSON file (Phase 1 stub)."""
-    try:
-        report = AssessmentReport.model_validate_json(report_json_path.read_text(encoding="utf-8"))
-    except Exception as exc:  # pragma: no cover - exercised via invalid input cases as needed
-        raise click.ClickException(f"Failed to parse report: {exc}") from exc
+    """Verify a TrProof report JSON file."""
+    from trproof.report.signing import verify_report
 
-    console.print("[STUB] Loaded report schema v1.0")
-    console.print(f"Report: {report_json_path.as_posix()}")
-    console.print(f"Environment: {report.environment_label}")
-    console.print(f"Verdict: {report.verdict.value}")
-    if public_key is not None:
-        console.print(f"Public key (stub, not verified): {public_key.as_posix()}")
+    status, message = verify_report(report_json_path, public_key)
+
+    color = {
+        "VALID": "green",
+        "INVALID": "red",
+        "TAMPERED": "red",
+    }.get(status, "white")
+    console.print(f"[{color}]{status}[/{color}]")
+    console.print(message)
+
+    if status != "VALID":
+        raise SystemExit(1)
 
 
 def verify_main() -> None:
