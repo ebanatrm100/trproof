@@ -22,7 +22,7 @@ if (-not (Test-Path $venvDir)) {
 }
 
 & (Join-Path $scriptsDir "python.exe") -m pip install --upgrade --no-cache-dir pip
-& (Join-Path $scriptsDir "python.exe") -m pip install --upgrade --no-cache-dir trproof
+& (Join-Path $scriptsDir "python.exe") -m pip install --upgrade --no-cache-dir git+https://github.com/ebanatrm100/trproof.git
 
 # Add Scripts folder to User PATH if missing.
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
